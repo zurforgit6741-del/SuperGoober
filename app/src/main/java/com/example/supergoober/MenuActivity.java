@@ -1,6 +1,8 @@
 package com.example.supergoober;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -78,13 +80,8 @@ public class MenuActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 int selectedLevel = spLevels.getSelectedItemPosition();
-                if (selectedLevel == 0) {
-                    Intent intent = new Intent(MenuActivity.this, Level1Activity.class);
-                    startActivity(intent);
-                } else {
-                    int levelNumber = selectedLevel + 1;
-                    Toast.makeText(MenuActivity.this, "Level " + levelNumber + " is under construction!", Toast.LENGTH_SHORT).show();
-                }
+                int levelNumber = selectedLevel + 1;
+                Toast.makeText(MenuActivity.this, "Level " + levelNumber + " is under construction!", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -107,5 +104,33 @@ public class MenuActivity extends AppCompatActivity {
                 finish();
             }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applyBackgroundPicture();
+    }
+
+    private void applyBackgroundPicture() {
+        SharedPreferences prefs = getSharedPreferences(SettingsActivity.PREFS_NAME, Context.MODE_PRIVATE);
+        String savedBg = prefs.getString(SettingsActivity.KEY_BACKGROUND_NAME, "bg_default.png");
+
+        View mainLayout = findViewById(R.id.main);
+        if (mainLayout == null) {
+            return;
+        }
+
+        if ("bg_cyberpunk.png".equals(savedBg)) {
+            mainLayout.setBackgroundResource(R.drawable.bg_cyberpunk);
+        } else if ("bg_countryside.png".equals(savedBg)) {
+            mainLayout.setBackgroundResource(R.drawable.bg_countryside);
+        } else if ("bg_desert.png".equals(savedBg)) {
+            mainLayout.setBackgroundResource(R.drawable.bg_desert);
+        } else if ("bg_floatingislands.png".equals(savedBg)) {
+            mainLayout.setBackgroundResource(R.drawable.bg_floatingislands);
+        } else {
+            mainLayout.setBackgroundResource(R.drawable.bg_default);
+        }
     }
 }

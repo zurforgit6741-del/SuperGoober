@@ -12,6 +12,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.Task;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
@@ -34,16 +36,24 @@ public class MarioResetFragment extends Fragment {
         btnSendReset = view.findViewById(R.id.btnSendReset);
         btnResetBackToLogin = view.findViewById(R.id.btnResetBackToLogin);
 
-        btnSendReset.setOnClickListener(v -> resetPassword());
+        btnSendReset.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                resetPassword();
+            }
+        });
 
-        btnResetBackToLogin.setOnClickListener(v -> {
-            if (getParentFragmentManager().getBackStackEntryCount() > 0) {
-                getParentFragmentManager().popBackStack();
-            } else {
-                getParentFragmentManager()
-                        .beginTransaction()
-                        .replace(R.id.fragmentContainer, new MarioLoginFragment())
-                        .commit();
+        btnResetBackToLogin.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (getParentFragmentManager().getBackStackEntryCount() > 0) {
+                    getParentFragmentManager().popBackStack();
+                } else {
+                    getParentFragmentManager()
+                            .beginTransaction()
+                            .replace(R.id.fragmentContainer, new MarioLoginFragment())
+                            .commit();
+                }
             }
         });
 
@@ -60,21 +70,24 @@ public class MarioResetFragment extends Fragment {
         }
 
         mAuth.sendPasswordResetEmail(email)
-                .addOnCompleteListener(task -> {
-                    if (task.isSuccessful()) {
-                        Toast.makeText(getContext(), "Password reset email sent!", Toast.LENGTH_SHORT).show();
-                        if (getParentFragmentManager().getBackStackEntryCount() > 0) {
-                            getParentFragmentManager().popBackStack();
+                .addOnCompleteListener(new OnCompleteListener<Void>() {
+                    @Override
+                    public void onComplete(@NonNull Task<Void> task) {
+                        if (task.isSuccessful()) {
+                            Toast.makeText(getContext(), "Password reset email sent!", Toast.LENGTH_SHORT).show();
+                            if (getParentFragmentManager().getBackStackEntryCount() > 0) {
+                                getParentFragmentManager().popBackStack();
+                            } else {
+                                getParentFragmentManager()
+                                        .beginTransaction()
+                                        .replace(R.id.fragmentContainer, new MarioLoginFragment())
+                                        .commit();
+                            }
                         } else {
-                            getParentFragmentManager()
-                                    .beginTransaction()
-                                    .replace(R.id.fragmentContainer, new MarioLoginFragment())
-                                    .commit();
+                            Toast.makeText(getContext(), "Failed to send reset email: " +
+                                    (task.getException() != null ? task.getException().getMessage() : "Unknown error"),
+                                    Toast.LENGTH_LONG).show();
                         }
-                    } else {
-                        Toast.makeText(getContext(), "Failed to send reset email: " +
-                                (task.getException() != null ? task.getException().getMessage() : "Unknown error"),
-                                Toast.LENGTH_LONG).show();
                     }
                 });
     }

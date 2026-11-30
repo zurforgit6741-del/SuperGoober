@@ -13,8 +13,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.Task;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
@@ -39,16 +42,24 @@ public class MarioSignUpFragment extends Fragment {
         btnSignupSubmit = view.findViewById(R.id.btnSignupSubmit);
         btnBackToLogin = view.findViewById(R.id.btnBackToLogin);
 
-        btnSignupSubmit.setOnClickListener(v -> registerUser());
+        btnSignupSubmit.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                registerUser();
+            }
+        });
 
-        btnBackToLogin.setOnClickListener(v -> {
-            if (getParentFragmentManager().getBackStackEntryCount() > 0) {
-                getParentFragmentManager().popBackStack();
-            } else {
-                getParentFragmentManager()
-                        .beginTransaction()
-                        .replace(R.id.fragmentContainer, new MarioLoginFragment())
-                        .commit();
+        btnBackToLogin.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (getParentFragmentManager().getBackStackEntryCount() > 0) {
+                    getParentFragmentManager().popBackStack();
+                } else {
+                    getParentFragmentManager()
+                            .beginTransaction()
+                            .replace(R.id.fragmentContainer, new MarioLoginFragment())
+                            .commit();
+                }
             }
         });
 
@@ -85,28 +96,34 @@ public class MarioSignUpFragment extends Fragment {
         }
 
         mAuth.createUserWithEmailAndPassword(email, password)
-                .addOnCompleteListener(requireActivity(), task -> {
-                    if (task.isSuccessful()) {
-                        FirebaseUser user = mAuth.getCurrentUser();
-                        if (user != null) {
-                            UserProfileChangeRequest profileUpdates = new UserProfileChangeRequest.Builder()
-                                    .setDisplayName(username)
-                                    .build();
+                .addOnCompleteListener(requireActivity(), new OnCompleteListener<AuthResult>() {
+                    @Override
+                    public void onComplete(@NonNull Task<AuthResult> task) {
+                        if (task.isSuccessful()) {
+                            FirebaseUser user = mAuth.getCurrentUser();
+                            if (user != null) {
+                                UserProfileChangeRequest profileUpdates = new UserProfileChangeRequest.Builder()
+                                        .setDisplayName(username)
+                                        .build();
 
-                            user.updateProfile(profileUpdates)
-                                    .addOnCompleteListener(profileTask -> {
-                                        Toast.makeText(getContext(), "Account Created Successfully!", Toast.LENGTH_SHORT).show();
-                                        Intent intent = new Intent(getActivity(), MenuActivity.class);
-                                        startActivity(intent);
-                                        if (getActivity() != null) {
-                                            getActivity().finish();
-                                        }
-                                    });
+                                user.updateProfile(profileUpdates)
+                                        .addOnCompleteListener(new OnCompleteListener<Void>() {
+                                            @Override
+                                            public void onComplete(@NonNull Task<Void> profileTask) {
+                                                Toast.makeText(getContext(), "Account Created Successfully!", Toast.LENGTH_SHORT).show();
+                                                Intent intent = new Intent(getActivity(), MenuActivity.class);
+                                                startActivity(intent);
+                                                if (getActivity() != null) {
+                                                    getActivity().finish();
+                                                }
+                                            }
+                                        });
+                            }
+                        } else {
+                            Toast.makeText(getContext(), "Sign Up Failed: " +
+                                    (task.getException() != null ? task.getException().getMessage() : "Unknown error"),
+                                    Toast.LENGTH_LONG).show();
                         }
-                    } else {
-                        Toast.makeText(getContext(), "Sign Up Failed: " +
-                                (task.getException() != null ? task.getException().getMessage() : "Unknown error"),
-                                Toast.LENGTH_LONG).show();
                     }
                 });
     }

@@ -13,8 +13,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.Task;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 
 public class MarioLoginFragment extends Fragment {
@@ -37,25 +40,36 @@ public class MarioLoginFragment extends Fragment {
         btnGoToSignup = view.findViewById(R.id.btnGoToSignup);
         btnGoToReset = view.findViewById(R.id.btnGoToReset);
 
-        btnLogin.setOnClickListener(v -> loginUser());
-
-        btnGoToSignup.setOnClickListener(v -> {
-            if (getActivity() != null) {
-                getActivity().getSupportFragmentManager()
-                        .beginTransaction()
-                        .replace(R.id.fragmentContainer, new MarioSignUpFragment())
-                        .addToBackStack(null)
-                        .commit();
+        btnLogin.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                loginUser();
             }
         });
 
-        btnGoToReset.setOnClickListener(v -> {
-            if (getActivity() != null) {
-                getActivity().getSupportFragmentManager()
-                        .beginTransaction()
-                        .replace(R.id.fragmentContainer, new MarioResetFragment())
-                        .addToBackStack(null)
-                        .commit();
+        btnGoToSignup.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (getActivity() != null) {
+                    getActivity().getSupportFragmentManager()
+                            .beginTransaction()
+                            .replace(R.id.fragmentContainer, new MarioSignUpFragment())
+                            .addToBackStack(null)
+                            .commit();
+                }
+            }
+        });
+
+        btnGoToReset.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (getActivity() != null) {
+                    getActivity().getSupportFragmentManager()
+                            .beginTransaction()
+                            .replace(R.id.fragmentContainer, new MarioResetFragment())
+                            .addToBackStack(null)
+                            .commit();
+                }
             }
         });
 
@@ -79,18 +93,21 @@ public class MarioLoginFragment extends Fragment {
         }
 
         mAuth.signInWithEmailAndPassword(email, password)
-                .addOnCompleteListener(requireActivity(), task -> {
-                    if (task.isSuccessful()) {
-                        Toast.makeText(getContext(), "Login Successful! Let's-a go!", Toast.LENGTH_SHORT).show();
-                        Intent intent = new Intent(getActivity(), MenuActivity.class);
-                        startActivity(intent);
-                        if (getActivity() != null) {
-                            getActivity().finish();
+                .addOnCompleteListener(requireActivity(), new OnCompleteListener<AuthResult>() {
+                    @Override
+                    public void onComplete(@NonNull Task<AuthResult> task) {
+                        if (task.isSuccessful()) {
+                            Toast.makeText(getContext(), "Login Successful! Let's-a go!", Toast.LENGTH_SHORT).show();
+                            Intent intent = new Intent(getActivity(), MenuActivity.class);
+                            startActivity(intent);
+                            if (getActivity() != null) {
+                                getActivity().finish();
+                            }
+                        } else {
+                            Toast.makeText(getContext(), "Authentication Failed: " +
+                                    (task.getException() != null ? task.getException().getMessage() : "Unknown error"),
+                                    Toast.LENGTH_LONG).show();
                         }
-                    } else {
-                        Toast.makeText(getContext(), "Authentication Failed: " +
-                                (task.getException() != null ? task.getException().getMessage() : "Unknown error"),
-                                Toast.LENGTH_LONG).show();
                     }
                 });
     }

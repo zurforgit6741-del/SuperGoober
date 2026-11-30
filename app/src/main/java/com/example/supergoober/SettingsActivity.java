@@ -11,66 +11,68 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+
+import java.util.ArrayList;
 
 public class SettingsActivity extends AppCompatActivity {
 
     public static final String PREFS_NAME = "SuperGooberPrefs";
-    public static final String KEY_BACKGROUND = "background_choice";
+    public static final String KEY_BACKGROUND_NAME = "background_name";
 
     private Spinner spBackgrounds;
-    private TextView tvBackgroundDescription;
+    private TextView tvSelectedBackground;
     private Button btnSaveSettings;
 
-    private String[] backgroundOptions = {
-            "Classic Mario Sky",
-            "Cyberpunk Night City (Image 1)",
-            "Japanese Countryside (Image 2)"
-    };
-
-    private String[] backgroundDescriptions = {
-            "Classic bright sky blue background.",
-            "Pixel art cyberpunk city at night with neon lights and moon.",
-            "Pixel art Japanese countryside with sakura tree and torii gate."
-    };
+    private ArrayList<String> backgroundList;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_settings);
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), new OnInsetsListener());
-
         spBackgrounds = findViewById(R.id.spBackgrounds);
-        tvBackgroundDescription = findViewById(R.id.tvBackgroundDescription);
+        tvSelectedBackground = findViewById(R.id.tvSelectedBackground);
         btnSaveSettings = findViewById(R.id.btnSaveSettings);
 
+        // Add background picture names to ArrayList
+        backgroundList = new ArrayList<>();
+        backgroundList.add("bg_default.png");
+        backgroundList.add("bg_cyberpunk.png");
+        backgroundList.add("bg_countryside.png");
+        backgroundList.add("bg_desert.png");
+        backgroundList.add("bg_floatingislands.png");
+
+        // Set up ArrayAdapter for the Spinner using the ArrayList
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 this,
                 android.R.layout.simple_spinner_item,
-                backgroundOptions
+                backgroundList
         );
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spBackgrounds.setAdapter(adapter);
 
+        // Load saved String background name from SharedPreferences (default is bg_default.png)
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        int currentBg = prefs.getInt(KEY_BACKGROUND, 0);
-        if (currentBg >= 0 && currentBg < backgroundOptions.length) {
-            spBackgrounds.setSelection(currentBg);
-            tvBackgroundDescription.setText(backgroundDescriptions[currentBg]);
+        String savedBackground = prefs.getString(KEY_BACKGROUND_NAME, "bg_default.png");
+
+        // Apply saved background image
+        applyBackgroundPicture(savedBackground);
+
+        // Find position of saved background String in the ArrayList
+        int defaultIndex = backgroundList.indexOf(savedBackground);
+        if (defaultIndex >= 0) {
+            spBackgrounds.setSelection(defaultIndex);
+            tvSelectedBackground.setText("Current: " + savedBackground);
         }
 
+        // Listener when user picks a background from Spinner
         spBackgrounds.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (position >= 0 && position < backgroundDescriptions.length) {
-                    tvBackgroundDescription.setText(backgroundDescriptions[position]);
-                }
+                String chosenBackground = backgroundList.get(position);
+                tvSelectedBackground.setText("Current: " + chosenBackground);
+                applyBackgroundPicture(chosenBackground);
             }
 
             @Override
@@ -78,26 +80,40 @@ public class SettingsActivity extends AppCompatActivity {
             }
         });
 
+        // Save button click listener
         btnSaveSettings.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                int selectedPosition = spBackgrounds.getSelectedItemPosition();
+                int position = spBackgrounds.getSelectedItemPosition();
+                String selectedBackground = backgroundList.get(position);
+
+                // Save selected String name to SharedPreferences
                 SharedPreferences.Editor editor = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
-                editor.putInt(KEY_BACKGROUND, selectedPosition);
+                editor.putString(KEY_BACKGROUND_NAME, selectedBackground);
                 editor.apply();
 
-                Toast.makeText(SettingsActivity.this, "Background Setting Saved!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(SettingsActivity.this, "Background Saved: " + selectedBackground, Toast.LENGTH_SHORT).show();
                 finish();
             }
         });
     }
 
-    private static class OnInsetsListener implements androidx.core.view.OnApplyWindowInsetsListener {
-        @Override
-        public WindowInsetsCompat onApplyWindowInsets(View v, WindowInsetsCompat insets) {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
+    private void applyBackgroundPicture(String bgName) {
+        View mainLayout = findViewById(R.id.main);
+        if (mainLayout == null) {
+            return;
+        }
+
+        if (bgName != null && bgName.equals("bg_cyberpunk.png")) {
+            mainLayout.setBackgroundResource(R.drawable.bg_cyberpunk);
+        } else if (bgName != null && bgName.equals("bg_countryside.png")) {
+            mainLayout.setBackgroundResource(R.drawable.bg_countryside);
+        } else if (bgName != null && bgName.equals("bg_desert.png")) {
+            mainLayout.setBackgroundResource(R.drawable.bg_desert);
+        } else if (bgName != null && bgName.equals("bg_floatingislands.png")) {
+            mainLayout.setBackgroundResource(R.drawable.bg_floatingislands);
+        } else {
+            mainLayout.setBackgroundResource(R.drawable.bg_default);
         }
     }
 }
